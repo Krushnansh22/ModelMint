@@ -7,6 +7,10 @@ __pycache__/
 .pytest_cache/
 *.db
 
+# Local model experiments and CatBoost training output
+/test_models/
+/catboost_info/
+
 # python env
 .venv/
 venv/
@@ -27,5 +31,6 @@ demo/*.mp4
 demo/*.ass
 demo/timeline.json
 
+ENV_SETUP.md
 
 .DS_Store

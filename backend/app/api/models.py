@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import models as db_models
 from app.database.database import get_db
+from app.database.query import model_id_or_slug
 from app.models.adapters.registry import supported_extensions
 from app.models.registry import model_manager
 from app.models.schemas import ModelStatus
@@ -273,7 +274,7 @@ def _lookup(id_or_slug: str, db: Session) -> db_models.Model:
     row = (
         db.query(db_models.Model)
         .filter(
-            ((db_models.Model.id == id_or_slug) | (db_models.Model.slug == id_or_slug))
+            model_id_or_slug(id_or_slug)
             & db_models.Model.deleted_at.is_(None)
         )
         .first()

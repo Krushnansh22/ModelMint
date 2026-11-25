@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.database import models as db_models
 from app.database.database import get_db
+from app.database.query import model_id_or_slug
 from app.security.audit import record_audit
 from app.security.auth import (
     AuthContext,
@@ -56,7 +57,7 @@ def create_key(
     if payload.model_id:
         exists = (
             db.query(db_models.Model)
-            .filter((db_models.Model.id == payload.model_id) | (db_models.Model.slug == payload.model_id))
+            .filter(model_id_or_slug(payload.model_id))
             .first()
         )
         if exists is None:

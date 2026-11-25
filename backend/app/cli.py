@@ -13,6 +13,7 @@ import sys
 
 from app.database import models as db_models
 from app.database.database import SessionLocal, init_db
+from app.database.query import model_id_or_slug
 from app.security.auth import (
     create_api_key,
     hash_api_key,
@@ -23,7 +24,7 @@ from app.security.auth import (
 def _resolve_model(db, id_or_slug: str) -> db_models.Model | None:
     return (
         db.query(db_models.Model)
-        .filter((db_models.Model.id == id_or_slug) | (db_models.Model.slug == id_or_slug))
+        .filter(model_id_or_slug(id_or_slug))
         .first()
     )
 

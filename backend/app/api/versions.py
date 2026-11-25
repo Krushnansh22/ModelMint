@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import math
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import models as db_models
 from app.database.database import get_db
+from app.database.query import family_id_or_model, model_id_or_slug
 from app.security.audit import record_audit
 from app.security.auth import (
     AuthContext,
@@ -165,6 +166,8 @@ def set_traffic(
         requested[version.id] = float(weight)
 
     total = sum(requested.values())
+    if not math.isfinite(total):
+        raise HTTPException(status_code=400, detail="total traffic weight must be finite")
     if total <= 0:
         raise HTTPException(status_code=400, detail="at least one traffic weight must be > 0")
 
@@ -203,7 +206,7 @@ def _lookup(id_or_slug: str, db: Session) -> db_models.Model:
     row = (
         db.query(db_models.Model)
         .filter(
-            ((db_models.Model.id == id_or_slug) | (db_models.Model.slug == id_or_slug))
+            model_id_or_slug(id_or_slug)
             & db_models.Model.deleted_at.is_(None)
         )
         .first()
@@ -222,10 +225,7 @@ def _family_versions(db: Session, row: db_models.Model) -> list[db_models.Model]
     return (
         db.query(db_models.Model)
         .filter(
-            or_(
-                db_models.Model.family_id == family_id,
-                db_models.Model.id == family_id,
-            )
+            family_id_or_model(family_id)
             & db_models.Model.deleted_at.is_(None)
         )
         .order_by(db_models.Model.version.desc())

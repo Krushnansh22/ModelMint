@@ -13,11 +13,11 @@ from __future__ import annotations
 import random
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import models as db_models
 from app.database.database import get_db
+from app.database.query import family_id_or_model, model_id_or_slug
 from app.models.adapters.base import AdapterInferenceError, AdapterLoadError
 from app.models.registry import model_manager
 from app.security.auth import (
@@ -211,7 +211,7 @@ def _lookup_servable(db: Session, id_or_slug: str) -> db_models.Model:
     row = (
         db.query(db_models.Model)
         .filter(
-            ((db_models.Model.id == id_or_slug) | (db_models.Model.slug == id_or_slug))
+            model_id_or_slug(id_or_slug)
             & db_models.Model.deleted_at.is_(None)
         )
         .first()
@@ -227,10 +227,7 @@ def _select_version(db: Session, family_id: str) -> db_models.Model:
     rows = (
         db.query(db_models.Model)
         .filter(
-            or_(
-                db_models.Model.family_id == family_id,
-                db_models.Model.id == family_id,
-            )
+            family_id_or_model(family_id)
             & db_models.Model.deleted_at.is_(None)
             & db_models.Model.status.in_(_SERVABLE)
         )

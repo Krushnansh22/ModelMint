@@ -159,10 +159,11 @@ async def _predict_batch_row(
     if len(instances) > 1000:
         raise HTTPException(status_code=400, detail="batch size exceeds 1000 instances")
 
-    summary = summarize_batch(instances, row.task_type)
     for index, instance in enumerate(instances):
         if not isinstance(instance, dict):
             raise HTTPException(status_code=400, detail=f"instance {index} must be an object")
+    summary = summarize_batch(instances, row.task_type)
+    for index, instance in enumerate(instances):
         try:
             validate_payload_against_schema(row, instance)
         except AdapterInferenceError as e:

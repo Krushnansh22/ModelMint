@@ -9,9 +9,7 @@ from fastapi import Request
 def client_ip(request: Optional[Request]) -> Optional[str]:
     if request is None:
         return None
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    # Only trust proxy headers validated by the ASGI server.
     if request.client:
         return request.client.host
     return None

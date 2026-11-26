@@ -254,7 +254,7 @@ def delete_model(
     _safe_remove(row.file_path)
     db.query(db_models.InferenceLog).filter(db_models.InferenceLog.model_id == row.id).delete()
     db.query(db_models.ApiKey).filter(db_models.ApiKey.model_id == row.id).update(
-        {db_models.ApiKey.model_id: None}
+        {db_models.ApiKey.model_id: None, db_models.ApiKey.revoked_at: datetime.now(timezone.utc)}
     )
     db.delete(row)
     db.commit()

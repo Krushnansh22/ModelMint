@@ -265,11 +265,20 @@ def revoke_api_key(db: Session, row: db_models.ApiKey) -> None:
 
 def rotate_api_key(db: Session, row: db_models.ApiKey) -> tuple[db_models.ApiKey, str]:
     """Revoke the old key and issue a new one with the same name/scopes/binding."""
-    revoke_api_key(db, row)
-    return create_api_key(
-        db,
-        name=row.name,
-        scopes=row.scopes or [],
-        model_id=row.model_id,
-        expires_in_days=None,
+    if not _is_active(row):
+        raise ValueError("cannot rotate an inactive key")
+    raw, prefix, digest = generate_api_key()
+    replacement = db_models.ApiKey(
+        name=row.name, prefix=prefix, key_hash=digest,
+        scopes=list(row.scopes or []), model_id=row.model_id,
+        expires_at=row.expires_at,
     )
+    row.revoked_at = datetime.now(timezone.utc)
+    db.add(replacement)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    db.refresh(replacement)
+    return replacement, raw

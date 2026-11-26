@@ -4,7 +4,11 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-os.environ.setdefault("DATABASE_URL", "sqlite:///./storage/test_modelmint.db")
+import tempfile
+
+# Never reset a developer or production database during tests.
+_test_dir = tempfile.TemporaryDirectory(prefix="modelmint-tests-")
+os.environ["DATABASE_URL"] = f"sqlite:///{_test_dir.name}/test.db"
 os.environ.setdefault("API_KEY_PEPPER", "test-pepper")
 
 

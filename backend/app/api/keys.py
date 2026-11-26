@@ -140,7 +140,10 @@ def rotate_key(
     if row.revoked_at is not None:
         raise HTTPException(status_code=400, detail="cannot rotate a revoked key")
 
-    new_row, plaintext = rotate_api_key(db, row)
+    try:
+        new_row, plaintext = rotate_api_key(db, row)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     record_audit(
         db,
         action="key.rotate",

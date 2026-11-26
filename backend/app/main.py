@@ -59,6 +59,11 @@ _configure_logging()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    if settings.is_production and (
+        settings.api_key_pepper == "dev-only-change-me"
+        or len(settings.api_key_pepper) < 32
+    ):
+        raise RuntimeError("Production requires a random API_KEY_PEPPER of at least 32 characters")
     os.makedirs(settings.model_storage_dir, exist_ok=True)
     init_db()
 

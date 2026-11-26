@@ -165,3 +165,70 @@ def test_rate_limit_returns_429(client, db, monkeypatch):
     assert first.status_code == 200, first.text
     assert second.status_code == 429
     assert "Retry-After" in second.headers
+
+
+def test_rotation_preserves_expiration_and_revokes_original(db):
+    from app.security.auth import rotate_api_key
+    original, _ = create_api_key(db, name="expiring", scopes=["predict"], expires_in_days=1)
+    expiry = original.expires_at
+    replacement, _ = rotate_api_key(db, original)
+    assert replacement.expires_at == expiry
+    assert original.revoked_at is not None
+
+
+def test_expired_key_cannot_be_rotated(db):
+    from datetime import datetime, timedelta, timezone
+    from app.security.auth import rotate_api_key
+    original, _ = _key(db, ["predict"])
+    original.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    db.commit()
+    with pytest.raises(ValueError, match="inactive"):
+        rotate_api_key(db, original)
+
+
+def test_deleting_model_revokes_bound_keys(client, db, monkeypatch):
+    from app.models.registry import model_manager
+    model = _make_model(db)
+    model.file_path = "/tmp/modelmint-nonexistent-artifact"
+    db.commit()
+    bound, raw = _key(db, ["predict"], model_id=model.id)
+    _, admin = _key(db, ["admin"])
+    monkeypatch.setattr(model_manager, "evict", lambda _: None)
+    response = client.delete(f"/api/models/{model.id}", headers=_auth(admin))
+    assert response.status_code == 200
+    db.refresh(bound)
+    assert bound.revoked_at is not None
+    assert client.post("/api/models/other/predict", headers=_auth(raw), json={}).status_code == 401
+
+
+def test_batch_non_object_returns_validation_error(client, db):
+    model = _make_model(db)
+    _, raw = _key(db, ["predict"])
+    response = client.post(f"/api/models/{model.id}/predict/batch", headers=_auth(raw),
+                           json={"instances": [42]})
+    assert response.status_code == 400
+
+
+def test_forwarded_header_does_not_override_client_identity():
+    from starlette.requests import Request
+    from app.security.utils import client_ip
+    request = Request({"type": "http", "headers": [(b"x-forwarded-for", b"spoofed")],
+                       "client": ("127.0.0.1", 1234)})
+    assert client_ip(request) == "127.0.0.1"
+
+
+def test_upload_and_predict_have_independent_rate_buckets(monkeypatch):
+    from app.security import rate_limit as limits
+    from app.security.auth import ANONYMOUS
+    from starlette.requests import Request
+    from starlette.responses import Response
+    monkeypatch.setattr(limits, "_limiter", limits.InMemoryLimiter())
+    settings = limits.get_settings()
+    monkeypatch.setattr(settings, "rate_limit_predict_per_min", 1)
+    monkeypatch.setattr(settings, "rate_limit_upload_per_hour", 1)
+    request = Request({"type": "http", "headers": [], "client": ("127.0.0.1", 1)})
+    limits.predict_rate_limit(request, Response(), ANONYMOUS)
+    limits.upload_rate_limit(request, Response(), ANONYMOUS)
+    with pytest.raises(Exception) as exc:
+        limits.predict_rate_limit(request, Response(), ANONYMOUS)
+    assert exc.value.status_code == 429

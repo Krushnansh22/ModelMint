@@ -142,7 +142,7 @@ def rate_limit(limit_attr: str, window_seconds: int):
             return ctx
 
         identity = f"key:{ctx.key.id}" if ctx.key else f"ip:{client_ip(request) or 'unknown'}"
-        result = get_limiter().check(identity, limit, window_seconds)
+        result = get_limiter().check(f"{limit_attr}:{identity}", limit, window_seconds)
 
         response.headers["X-RateLimit-Limit"] = str(limit)
         response.headers["X-RateLimit-Remaining"] = str(result.remaining)

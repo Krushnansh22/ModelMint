@@ -245,7 +245,12 @@ def _decode_image(image_b64: str, shape: Optional[tuple[int, ...]], channels_fir
 
     try:
         raw = base64.b64decode(image_b64, validate=True)
-        image = Image.open(io.BytesIO(raw)).convert("RGB")
+        image = Image.open(io.BytesIO(raw))
+        channels = (shape[0] if channels_first else shape[-1]) if shape and len(shape) == 3 else 3
+        modes = {1: "L", 3: "RGB", 4: "RGBA"}
+        if channels not in modes:
+            raise AdapterInferenceError(f"unsupported image channel count: {channels}")
+        image = image.convert(modes[channels])
     except Exception as e:  # noqa: BLE001
         raise AdapterInferenceError(f"could not decode 'image_base64': {e}") from e
 
@@ -254,6 +259,8 @@ def _decode_image(image_b64: str, shape: Optional[tuple[int, ...]], channels_fir
         if height and width:
             image = image.resize((width, height))
     array = np.asarray(image, dtype=np.float32)
+    if array.ndim == 2:
+        array = array[..., np.newaxis]
     if channels_first:
         array = np.transpose(array, (2, 0, 1))
     return np.expand_dims(array, axis=0)

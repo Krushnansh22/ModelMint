@@ -43,6 +43,25 @@ DEFAULT_TIMEOUT_SECONDS = _settings.sandbox_timeout_seconds
 DEFAULT_MEMORY_LIMIT_BYTES = _settings.sandbox_memory_limit_mb * 1024 * 1024
 DEFAULT_CPU_LIMIT_SECONDS = _settings.sandbox_cpu_limit_seconds
 
+# Adapters backed by TensorFlow map several GB of *virtual* address space at
+# import/model-load time (2 GB for the import alone, plus more if TF probes a
+# GPU). RLIMIT_AS limits virtual memory, so the 2 GB default aborts them with
+# "failed to map segment from shared object" before any model code runs. Give
+# those frameworks a higher floor while keeping the tighter default for plain
+# sklearn/tree/TorchScript pickles. Values are measured peaks plus headroom:
+# Keras model load + validation reaches ~5.1 GB, HF pipelines ~3.6 GB.
+_FRAMEWORK_MEMORY_FLOOR_MB = {"keras": 6144, "tflite": 4096, "hf": 6144}
+
+
+def memory_limit_bytes_for(framework: str) -> int:
+    """Address-space limit for a framework, honouring the configured default
+    but never below the framework's known minimum."""
+    floor = _FRAMEWORK_MEMORY_FLOOR_MB.get(framework)
+    if floor is None:
+        return DEFAULT_MEMORY_LIMIT_BYTES
+    return max(DEFAULT_MEMORY_LIMIT_BYTES, floor * 1024 * 1024)
+
+
 def _select_start_method() -> str:
     """"spawn" is the safe default: forking a fresh OS process from inside a
     live uvicorn/uvloop event-loop process is a known source of hangs and
@@ -100,6 +119,12 @@ def _lock_down_child(memory_limit_bytes: int, cpu_limit_seconds: int) -> None:
         raise OSError("network access is disabled inside the model-load sandbox")
 
     socket.socket.__init__ = _blocked_socket_init
+
+    # CPU-only by default. TensorFlow probes any visible GPU at import time
+    # and can reserve gigabytes of address space; untrusted model code must
+    # not be able to exhaust VRAM either. An operator who really wants GPU
+    # inference can opt in by setting CUDA_VISIBLE_DEVICES explicitly.
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 
     # Resource limits: cap address space and CPU time. RLIMIT_AS catches
     # runaway allocation; RLIMIT_CPU is a backstop in case the wall-clock
@@ -206,7 +231,7 @@ def run_sandboxed_load_and_validate(
     framework: str,
     file_path: str,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
-    memory_limit_bytes: int = DEFAULT_MEMORY_LIMIT_BYTES,
+    memory_limit_bytes: Optional[int] = None,
     cpu_limit_seconds: int = DEFAULT_CPU_LIMIT_SECONDS,
 ) -> SandboxResult:
     """Spawns an isolated subprocess to load()+validate() a pickle-based
@@ -214,6 +239,8 @@ def run_sandboxed_load_and_validate(
     (load errors, timeouts) -- those come back as ok=False with a reason.
     Caller (Model Manager) is responsible for re-loading the model
     in-process afterward if ok=True."""
+    if memory_limit_bytes is None:
+        memory_limit_bytes = memory_limit_bytes_for(framework)
     result_queue: mp.Queue = _ctx.Queue()
     proc = _ctx.Process(
         target=_child_entrypoint,

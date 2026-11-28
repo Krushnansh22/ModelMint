@@ -65,6 +65,17 @@ def test_sandboxed_adapter_proxy_predicts_and_unloads():
     assert not worker.is_alive()
 
 
+def test_ml_frameworks_get_a_larger_address_space_allowance():
+    """TensorFlow maps several GB of virtual address space, which RLIMIT_AS
+    counts; the plain 2 GB default aborts Keras/HF loads before they start."""
+    from app.services.sandbox import DEFAULT_MEMORY_LIMIT_BYTES, memory_limit_bytes_for
+
+    assert memory_limit_bytes_for("sklearn") == DEFAULT_MEMORY_LIMIT_BYTES
+    assert memory_limit_bytes_for("keras") >= 6144 * 1024 * 1024
+    assert memory_limit_bytes_for("hf") >= 6144 * 1024 * 1024
+    assert memory_limit_bytes_for("tflite") >= 4096 * 1024 * 1024
+
+
 def test_timeout_is_enforced():
     class _InfiniteLoop:
         def __reduce__(self):

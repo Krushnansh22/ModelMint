@@ -136,6 +136,27 @@ def test_huggingface_zip_without_config_is_not_detected(tmp_path):
         detect_adapter(str(path))
 
 
+def test_hf_pipeline_does_not_forward_local_files_only():
+    """`local_files_only` must be consumed by the loader, not saved as a
+    pipeline preprocess kwarg (where the tokenizer rejects it at call time)."""
+    from app.models.adapters.hf_adapter import _build_pipeline
+
+    captured = {}
+
+    class FakeTransformers:
+        @staticmethod
+        def pipeline(task, **kwargs):
+            captured["task"] = task
+            captured["kwargs"] = kwargs
+            return object()
+
+    _build_pipeline(FakeTransformers, "text-classification", "/tmp/bundle")
+
+    assert captured["task"] == "text-classification"
+    assert "local_files_only" not in captured["kwargs"]
+    assert captured["kwargs"]["tokenizer"] == "/tmp/bundle"
+
+
 @pytest.mark.parametrize(
     "adapter_name, path",
     [

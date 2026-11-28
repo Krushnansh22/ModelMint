@@ -117,7 +117,7 @@ def analyze_and_finalize(db: Session, model_row: db_models.Model) -> db_models.M
     # --- final status decision (section 2.3 three-tier logic) ---------
     if validation_status == ValidationStatus.FAIL.value:
         model_row.status = ModelStatus.FAILED.value
-    elif schema_confidence == SchemaConfidence.UNKNOWN.value:
+    elif validation_status != ValidationStatus.PASS.value or schema_confidence == SchemaConfidence.UNKNOWN.value:
         model_row.status = ModelStatus.READY_UNVALIDATED.value
     else:
         model_row.status = ModelStatus.READY.value

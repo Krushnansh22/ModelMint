@@ -25,7 +25,7 @@ from app.models.schemas import (
     ValidationResult,
     ValidationStatus,
 )
-from app.services.sandbox import _ctx, _lock_down_child
+from app.services.sandbox import _ctx, _lock_down_child, memory_limit_bytes_for
 
 
 def _dump_schema(getter):
@@ -149,7 +149,7 @@ class SandboxedAdapterProxy(ModelAdapter):
                 self._framework,
                 file_path,
                 child_conn,
-                settings.sandbox_memory_limit_mb * 1024 * 1024,
+                memory_limit_bytes_for(self._framework),
                 settings.sandbox_cpu_limit_seconds,
             ),
             daemon=True,

@@ -237,7 +237,11 @@ def _infer_pipeline_task(config: dict) -> str:
 
 
 def _build_pipeline(transformers, task: str, model_dir: str):
-    kwargs = {"model": model_dir, "device": -1, "local_files_only": True}
+    # Do not pass `local_files_only` here: transformers stores unknown pipeline
+    # kwargs and forwards them to the tokenizer on every __call__, where
+    # PreTrainedTokenizerFast rejects it. A local directory already keeps
+    # pipeline construction offline.
+    kwargs = {"model": model_dir, "device": -1}
     if task not in ("image-classification", "image-segmentation", "object-detection"):
         kwargs["tokenizer"] = model_dir
     return transformers.pipeline(task, **kwargs)

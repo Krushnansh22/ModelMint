@@ -39,7 +39,10 @@ class CatBoostAdapter(ModelAdapter):
             ) from e
 
         try:
-            model = CatBoost.load_model(file_path)
+            # CatBoost.load_model is an *instance* method (the signature is
+            # `load_model(self, fname=None, ...)`), so calling it on the class
+            # fails with "Exactly one of fname/stream/blob mustn't be None".
+            model = CatBoost().load_model(fname=file_path)
         except Exception as e:  # noqa: BLE001
             raise AdapterLoadError(f"failed to load CatBoost model: {e}") from e
 

@@ -30,10 +30,11 @@ from app.models.schemas import (
 from app.services.sandbox import run_sandboxed_load_and_validate
 
 
-def analyze_and_finalize(db: Session, model_row: db_models.Model) -> db_models.Model:
+def analyze_and_finalize(db: Session, model_row: db_models.Model, *, queued: bool = False) -> db_models.Model:
     file_path = model_row.file_path
-    model_row.status = ModelStatus.ANALYZING.value
-    db.commit()
+    if not queued:
+        model_row.status = ModelStatus.ANALYZING.value
+        db.commit()
 
     # --- detect() -----------------------------------------------------
     try:

@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     redis_url: str | None = None
 
     # --- uploads -----------------------------------------------------------
+    queue_validation: bool = False
     max_upload_mb: int = 500
 
     # --- model manager / sandbox ------------------------------------------

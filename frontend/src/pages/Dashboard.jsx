@@ -46,6 +46,13 @@ export default function Dashboard({ onOpenModel }) {
     return () => clearTimeout(timer);
   }, [refresh]);
 
+  const pending = models?.some(model => ["QUEUED", "ANALYZING"].includes(model.status));
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(refresh, 3000);
+    return () => clearInterval(timer);
+  }, [pending, refresh]);
+
   async function handleFile(file) {
     if (!file) return;
     setUploading(true);

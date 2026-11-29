@@ -158,7 +158,7 @@ async def upload_model(
         artifact_format=ext.lstrip("."),
         storage_backend=settings.storage_backend,
         storage_key=storage_key,
-        status=ModelStatus.UPLOADING.value,
+        status="QUEUED" if settings.queue_validation else ModelStatus.UPLOADING.value,
         family_id=family_id,
         version=version,
         is_active=is_active,
@@ -169,7 +169,8 @@ async def upload_model(
     db.commit()
     db.refresh(model_row)
 
-    model_row = analyze_and_finalize(db, model_row)
+    if not settings.queue_validation:
+        model_row = analyze_and_finalize(db, model_row)
 
     record_audit(
         db,

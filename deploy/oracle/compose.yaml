@@ -1,0 +1,60 @@
+name: modelmint
+x-app: &app
+  build:
+    context: ../../backend
+    target: slim
+  environment:
+    DATABASE_URL: postgresql+psycopg2://modelmint:${POSTGRES_PASSWORD:?use a random hex password}@postgres/modelmint
+    MODEL_STORAGE_DIR: /app/storage
+    QUEUE_VALIDATION: "true"
+    ENVIRONMENT: production
+    API_KEY_PEPPER: ${API_KEY_PEPPER:?use a random pepper}
+    REQUIRE_AUTH_FOR_READS: "true"
+    REQUIRE_AUTH_FOR_PREDICT: "true"
+    MAX_RESIDENT_MODELS: "1"
+    MAX_UPLOAD_MB: "64"
+    OPENBLAS_NUM_THREADS: "1"
+    OMP_NUM_THREADS: "1"
+  volumes: [artifacts:/app/storage]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  restart: unless-stopped
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: modelmint
+      POSTGRES_USER: modelmint
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U modelmint]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  backend:
+    <<: *app
+    mem_limit: 3g
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:8000/ready]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  worker:
+    <<: *app
+    command: [python, -m, app.validation_worker]
+    mem_limit: 3g
+    depends_on:
+      backend: {condition: service_healthy}
+  frontend:
+    build: ../../frontend
+    ports: ["127.0.0.1:8080:80"]
+    depends_on:
+      backend: {condition: service_healthy}
+    restart: unless-stopped
+volumes:
+  db: {}
+  artifacts: {}

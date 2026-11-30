@@ -177,6 +177,10 @@ docker compose up --build
 # MinIO console: http://localhost:9001 (minioadmin / minioadmin)
 ```
 
+If port 8080 is already taken, set `FRONTEND_PORT` in `.env` to a free port
+(the mapping is `${FRONTEND_PORT:-8080}:80`) and update `CORS_ORIGINS` to
+match.
+
 The backend stores artifacts in MinIO (`S3Storage`) and downloads them into a
 local cache for sandboxed serving. Use `BACKEND_TARGET=full` for the
 XGBoost/LightGBM/CatBoost/TorchScript packages, `dl` for TensorFlow/Keras/

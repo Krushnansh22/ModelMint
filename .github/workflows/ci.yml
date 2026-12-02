@@ -54,5 +54,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test request telemetry
+        run: npm test
+
       - name: Build
         run: npm run build

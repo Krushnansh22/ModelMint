@@ -29,7 +29,7 @@ VM A's volume contains both the registry and the uploaded files. Back it up befo
 
 Laptop 1 is the client. Laptop 2 runs the dashboard, API and SQLite (A). Laptop 3 runs the inference peer (B). The client needs only a browser and curl. Install Docker Engine with the Compose plugin on Linux servers, or start Docker Desktop in Linux container mode on Windows servers. Run Linux commands in Bash and Windows commands in PowerShell. Initial image builds need internet access.
 
-Put the same ModelMint source tree on both servers, including the implementation from `codex/three-laptop-demo`. If that work is still local and uncommitted, copy the source tree as it exists in your workspace. A clone of `main` alone will not contain this profile. Run the commands below from the project root on each server. On Linux, use `ip -4 -br addr` to find your Wi-Fi/Ethernet address. On Windows, use `ipconfig`. Connect all three laptops to the same private network and substitute your actual addresses for these examples.
+Put the same ModelMint source tree from the `three-peer` branch on both servers. If the branch is local, create a ZIP with `git archive --format=zip --prefix=ModelMint/ -o ModelMint-three-peer.zip three-peer` and extract it on each server. The archive includes tracked source files and excludes local secrets, databases, and model uploads. Run the commands below from the extracted `ModelMint` directory on each server. On Linux, use `ip -4 -br addr` to find your Wi-Fi/Ethernet address. On Windows, use `ipconfig`. Connect all three laptops to the same private network and substitute your actual addresses for these examples.
 
 | Laptop | Example address |
 | --- | --- |

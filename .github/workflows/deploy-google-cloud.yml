@@ -3,14 +3,14 @@ name: Deploy to Google Cloud
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [codex/main-before-three-peer]
 
 permissions:
   contents: read
 
 jobs:
   checks:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.GCP_AUTO_DEPLOY == 'true')
+    if: github.ref == 'refs/heads/codex/main-before-three-peer'
     uses: ./.github/workflows/ci.yml
 
   deploy:
@@ -45,8 +45,8 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
       - name: Deploy over IAP
         run: |
-          if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then
-            echo "main moved during this run. Deploy the current revision instead." >&2
+          if [[ "$(git ls-remote origin refs/heads/codex/main-before-three-peer | cut -f1)" != "$GITHUB_SHA" ]]; then
+            echo "Deployment branch moved during this run. Deploy the current revision instead." >&2
             exit 1
           fi
           gcloud compute ssh "$VM_NAME" --project "$PROJECT_ID" --zone "$VM_ZONE" \

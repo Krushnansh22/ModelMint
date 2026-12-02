@@ -29,12 +29,12 @@ Keep the same pepper and PostgreSQL password across deployments. Back up the env
 Create a dedicated deploy service account and a Workload Identity Federation provider for GitHub Actions. Use issuer `https://token.actions.githubusercontent.com`, map `google.subject=assertion.sub` and `attribute.repository=assertion.repository`, and set the provider condition to the intended repository and branch, for example:
 
 ```
-assertion.repository == 'Krushnansh22/ModelMint' && assertion.ref == 'refs/heads/main'
+assertion.repository == 'Krushnansh22/ModelMint' && assertion.ref == 'refs/heads/codex/main-before-three-peer'
 ```
 
 Grant the pool's repository-specific principal set `roles/iam.workloadIdentityUser` on the deploy service account. Grant that service account `roles/iap.tunnelResourceAccessor` and `roles/compute.osAdminLogin` for the target VM, plus the project-level Compute read permissions required by gcloud (such as `roles/compute.viewer`). If a runtime service account is attached to the VM, grant the deploy service account `roles/iam.serviceAccountUser` on that runtime identity as required by OS Login. The deployment identity uses sudo on the VM to manage containers. Give interactive operators their own IAP and OS Login grants. [GitHub federation setup](https://github.com/google-github-actions/auth#setting-up-workload-identity-federation) · [IAP SSH setup](https://docs.cloud.google.com/compute/docs/connect/ssh-using-iap)
 
-In GitHub, add these **repository Actions variables** and create an environment named `google-cloud` with its deployment branches restricted to `main`:
+In GitHub, add these **repository Actions variables** and create an environment named `google-cloud` with its deployment branches restricted to `codex/main-before-three-peer`:
 
 | Variable | Value |
 | --- | --- |
@@ -43,9 +43,8 @@ In GitHub, add these **repository Actions variables** and create an environment 
 | `GCP_VM_ZONE` | Compute Engine zone |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | Full resource name including the numeric project number |
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | Deploy service account email |
-| `GCP_AUTO_DEPLOY` | Optional. Set to `true` to deploy on pushes to `main` |
 
-Run **Deploy to Google Cloud** from GitHub Actions on `main` for the first deployment. The job runs CI before uploading anything. Leave auto-deploy off until this first run succeeds. Keep enough disk space for the uploaded archive and the current and previous images. Schedule cleanup of older release images by their exact tags to limit disk use.
+Run **Deploy to Google Cloud** from GitHub Actions on `codex/main-before-three-peer` for the first deployment. The job runs CI before uploading anything. Pushes to `codex/main-before-three-peer` automatically run CI and deploy when the checks pass. Keep enough disk space for the uploaded archive and the current and previous images. Schedule cleanup of older release images by their exact tags to limit disk use.
 
 After the workflow succeeds, SSH back to the VM and create an operator key:
 

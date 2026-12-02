@@ -30,7 +30,9 @@ next="$root/releases/$release"
 previous=$(readlink -f "$root/current" || true)
 
 if compose "$next" up -d --no-build --pull never --wait --wait-timeout 120 \
-  && curl --fail --silent --show-error --max-time 10 http://127.0.0.1:8080/ready; then
+  && curl --fail --silent --show-error --max-time 10 \
+    --retry 12 --retry-all-errors --retry-delay 3 --retry-max-time 90 \
+    http://127.0.0.1:8080/ready; then
   ln -sfn "$next" "$root/current"
   printf '\nDeployed %s\n' "$release"
 else

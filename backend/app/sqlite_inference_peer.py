@@ -73,6 +73,13 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/internal/status", dependencies=[Depends(require_cluster_token)])
+def status():
+    if not get_settings().sqlite_owner_url:
+        raise HTTPException(status_code=503, detail="Peer is missing its owner URL")
+    return {"status": "ok"}
+
+
 @app.post("/internal/predict", dependencies=[Depends(require_cluster_token)])
 def predict(job: InferenceJob) -> Execution:
     if not get_settings().sqlite_owner_url:

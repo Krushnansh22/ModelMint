@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy.orm import Session
 
+from app.api import architecture
 from app.api import inference as inference_api
 from app.api import keys as keys_api
 from app.api import meta as meta_api
@@ -145,6 +146,7 @@ app.include_router(versions_api.router)
 app.include_router(monitoring_api.router)
 app.include_router(keys_api.router)
 app.include_router(meta_api.router)
+app.include_router(architecture.router)
 
 if settings.sqlite_inference_peer:
     from app.api.sqlite_artifacts import router as sqlite_artifact_router

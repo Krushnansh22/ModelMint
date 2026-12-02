@@ -1,0 +1,63 @@
+.architecture { max-width: 1160px; }
+.architecture-lead { color: var(--ink-soft); margin: 0 0 24px; }
+.architecture-map {
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--line);
+  background-color: var(--paper-raised);
+  background-image: radial-gradient(var(--line) 0.7px, transparent 0.7px);
+  background-size: 14px 14px;
+}
+.architecture-route { display: flex; align-items: center; }
+.architecture-node {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  background: var(--paper-raised);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.architecture-join { animation: architecture-join 450ms ease-out; }
+@keyframes architecture-join { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.architecture-node.is-online { border-top-color: var(--mint); }
+.architecture-node h2, .architecture-panel h2 { font-size: 18px; margin: 4px 0 8px; }
+.architecture-role, .architecture-state { color: var(--ink-soft); font-size: 13px; }
+.architecture-state { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.architecture-state span { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
+.architecture-node.is-online .architecture-state span { background: var(--mint); }
+.architecture-address { display: block; margin-top: 8px; font-size: 12px; }
+.architecture-link { flex: 0 1 104px; min-width: 60px; text-align: center; color: var(--ink-soft); font-size: 12px; }
+.architecture-wire { position: relative; border-top: 2px solid var(--mint); }
+.architecture-link.is-inactive .architecture-wire { border-top: 2px dashed var(--line-strong); }
+.architecture-wire i { position: absolute; top: -6px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--mint); opacity: 0; animation: architecture-packet 900ms ease-in-out; }
+@keyframes architecture-packet {
+  0%, 100% { left: 0; opacity: 0; }
+  12%, 88% { opacity: 1; }
+  50% { left: calc(100% - 10px); opacity: 1; }
+}
+.architecture-storage, .architecture-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.architecture-storage { padding-top: 12px; border-top: 1px dashed var(--line-strong); }
+.architecture-panel, .architecture-notice { position: relative; background: var(--paper-raised); border: 1px solid var(--line); padding: 16px; }
+.architecture-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.architecture-panel dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; }
+.architecture-panel dt { color: var(--ink-soft); }
+.architecture-panel dd { margin: 0; }
+.architecture-token { display: flex; flex-wrap: wrap; gap: 8px; }
+.architecture-token input { min-width: 120px; flex: 1; font: 12px var(--font-mono); padding: 8px; border: 1px solid var(--line-strong); }
+.architecture-activity { list-style: none; margin: 0; padding: 0; max-height: 270px; overflow: auto; }
+.architecture-activity li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.architecture-activity li span { flex: 1 1 120px; overflow-wrap: anywhere; }
+.architecture-activity :is(time, small) { color: var(--ink-soft); }
+.architecture-owner-pulse { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--mint); animation: architecture-highlight 900ms ease-out forwards; }
+@keyframes architecture-highlight { from { opacity: 1; } to { opacity: 0; } }
+@media (max-width: 680px) {
+  .architecture-route { flex-direction: column; align-items: stretch; }
+  .architecture-link { flex-basis: auto; padding: 4px 25%; }
+  .architecture-storage, .architecture-panels { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .architecture-join { animation: none; }
+  .architecture-wire i, .architecture-owner-pulse { display: none; }
+}

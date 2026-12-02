@@ -180,3 +180,9 @@ $body = @{ features = @(5.1, 3.5, 1.4, 0.2) } | ConvertTo-Json -Compress
 If the upload response returns a different `slug` because `iris-lan` already exists, substitute the returned slug in the prediction URL. Expect matching predictions with both `owner` and `peer` in `inference_node`. On **B**, run `docker compose -f peer.yaml stop peer`, then repeat only the prediction commands on laptop 1. New predictions should return `owner`. Run `docker compose -f peer.yaml start peer` on B and repeat the predictions to see both labels again.
 
 To stop the demo and retain the database and models, run `docker compose -f owner.yaml down` on A and `docker compose -f peer.yaml down` on B. Keep the existing `.env` files for the next run.
+
+### Live architecture view
+
+Open **Architecture** with an admin or monitoring key to see node status, addresses, SQLite, model storage, and recent predictions. Send predictions from another browser tab to watch the live activity. The page labels an older peer as reachable with its token unverified. Rebuild B with the current code to enable the authenticated status check.
+
+To set up B, an admin can reveal the shared token in the **Peer setup** panel. On browsers that restrict clipboard access over LAN HTTP, select and copy the revealed field manually. Leave `PEER_PRIVATE_IP` unset on A for an A-only demo.

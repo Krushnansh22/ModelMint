@@ -28,6 +28,7 @@ from app.security.rate_limit import predict_rate_limit
 from app.security.utils import client_ip, get_request_id
 from app.services.api_generator import validate_payload_against_schema
 from app.services.drift import compute_input_summary, summarize_batch
+from app.services.cluster_activity import record_prediction
 from app.services.inference import execute_model
 
 router = APIRouter(prefix="/api/models", tags=["inference"])
@@ -124,6 +125,7 @@ async def _predict_row(
     result = execution.results[0]
     latency_ms = execution.latency_ms
     _log(db, row, "SUCCESS", latency_ms, None, ctx, request, summary)
+    record_prediction(row.slug, node, latency_ms, len(execution.results))
 
     return {
         "model_id": row.id,
@@ -190,6 +192,7 @@ async def _predict_batch_row(
     results = execution.results
     latency_ms = execution.latency_ms
     _log(db, row, "SUCCESS", latency_ms, None, ctx, request, summary)
+    record_prediction(row.slug, node, latency_ms, len(execution.results))
 
     return {
         "model_id": row.id,

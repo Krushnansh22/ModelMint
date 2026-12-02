@@ -3,10 +3,12 @@ import Dashboard from "./pages/Dashboard.jsx";
 import ModelDetail from "./pages/ModelDetail.jsx";
 import Monitoring from "./pages/Monitoring.jsx";
 import ApiKeys from "./pages/ApiKeys.jsx";
+import Architecture from "./pages/Architecture.jsx";
 
 const NAV = [
   { id: "registry", label: "Registry" },
   { id: "monitoring", label: "Monitoring" },
+  { id: "architecture", label: "Architecture" },
   { id: "keys", label: "API keys" },
 ];
 
@@ -43,8 +45,7 @@ export default function App() {
               className={`nav-item ${view === item.id || (view === "detail" && item.id === "registry") ? "active" : ""}`}
               onClick={() => {
                 if (item.id === "monitoring") openMonitoring(null);
-                else if (item.id === "keys") setView("keys");
-                else setView("registry");
+                else setView(item.id);
               }}
             >
               <span className="nav-dot" />
@@ -71,6 +72,7 @@ export default function App() {
           />
         )}
         {view === "monitoring" && <Monitoring initialModelId={monitoringModelId} />}
+        {view === "architecture" && <Architecture onOpenKeys={() => setView("keys")} />}
         {view === "keys" && <ApiKeys />}
       </main>
     </div>

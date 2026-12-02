@@ -229,3 +229,11 @@ export async function listAuditLogs(limit = 100) {
     await fetch(`${BASE}/keys/audit?limit=${limit}`, { headers: authHeaders() })
   );
 }
+
+export async function getArchitecture(signal) {
+  return handle(await fetch(`${BASE}/architecture`, { headers: authHeaders(), signal, cache: "no-store" }));
+}
+
+export async function revealClusterToken(signal) {
+  return handle(await fetch(`${BASE}/architecture/token`, { headers: authHeaders(), signal, cache: "no-store" }));
+}

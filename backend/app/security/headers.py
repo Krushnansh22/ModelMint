@@ -1,6 +1,7 @@
 """Request-ID + security-headers middleware."""
 from __future__ import annotations
 
+import os
 import uuid
 
 from fastapi import Request
@@ -12,6 +13,8 @@ async def security_headers_middleware(request: Request, call_next):
 
     response = await call_next(request)
 
+    if instance_id := os.getenv("INSTANCE_ID"):
+        response.headers["X-ModelMint-Instance"] = instance_id
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"

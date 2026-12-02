@@ -6,6 +6,12 @@ root=/opt/modelmint
 release=$(cat "$staging/release")
 [[ "$release" =~ ^[0-9a-f]{40}$ ]]
 test -f "$root/.env"
+# Opt-in per VM; existing single-node deployments remain unchanged.
+if [[ -f "$root/deployment-role" ]]; then
+  role=$(cat "$root/deployment-role")
+  [[ "$role" == primary || "$role" == secondary ]]
+  cp "$staging/two-node/$role.yaml" "$staging/compose.yaml"
+fi
 
 exec 9>"$root/deploy.lock"
 flock 9

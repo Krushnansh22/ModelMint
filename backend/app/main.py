@@ -65,7 +65,8 @@ async def lifespan(_app: FastAPI):
     ):
         raise RuntimeError("Production requires a random API_KEY_PEPPER of at least 32 characters")
     os.makedirs(settings.model_storage_dir, exist_ok=True)
-    init_db()
+    if os.getenv("RUN_MIGRATIONS", "true").lower() == "true":
+        init_db()
 
     db = SessionLocal()
     try:

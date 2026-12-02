@@ -27,6 +27,8 @@ jobs:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       VM_NAME: ${{ vars.GCP_VM_NAME }}
       VM_ZONE: ${{ vars.GCP_VM_ZONE }}
+      SECONDARY_VM_NAME: ${{ vars.GCP_SECONDARY_VM_NAME }}
+      SECONDARY_VM_ZONE: ${{ vars.GCP_SECONDARY_VM_ZONE }}
     steps:
       - uses: actions/checkout@v4
       - name: Build and package release
@@ -37,7 +39,7 @@ jobs:
           docker tag postgres:16-alpine "modelmint-postgres:$GITHUB_SHA"
           docker save "modelmint-backend:$GITHUB_SHA" "modelmint-frontend:$GITHUB_SHA" "modelmint-postgres:$GITHUB_SHA" | gzip > images.tar.gz
           printf '%s\n' "$GITHUB_SHA" > release
-          tar -cf release.tar images.tar.gz release -C deploy/google-cloud compose.yaml deploy.sh
+          tar -cf release.tar images.tar.gz release -C deploy/google-cloud compose.yaml deploy.sh two-node
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
@@ -53,3 +55,11 @@ jobs:
             --tunnel-through-iap --quiet --ssh-flag=-T \
             --command 'set -eu; staging=$(mktemp -d); trap '\''rm -rf "$staging"'\'' EXIT; tar -xf - -C "$staging"; sudo bash "$staging/deploy.sh" "$staging"' \
             < release.tar
+
+          if [[ -n "$SECONDARY_VM_NAME" ]]; then
+            test -n "$SECONDARY_VM_ZONE"
+            gcloud compute ssh "$SECONDARY_VM_NAME" --project "$PROJECT_ID" --zone "$SECONDARY_VM_ZONE" \
+              --tunnel-through-iap --quiet --ssh-flag=-T \
+              --command 'set -eu; staging=$(mktemp -d); trap '\''rm -rf "$staging"'\'' EXIT; tar -xf - -C "$staging"; sudo bash "$staging/deploy.sh" "$staging"' \
+              < release.tar
+          fi

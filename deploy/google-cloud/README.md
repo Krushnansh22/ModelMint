@@ -60,3 +60,7 @@ gcloud compute ssh modelmint --zone us-central1-a --project YOUR_PROJECT_ID \
 ```
 
 Upload a trusted ONNX model, observe the queued validation status, then send a prediction. The VM is the single failure point for the cloud profile. The separate SQLite peer setup remains available for the three-laptop demo.
+
+## Two-instance demo
+
+For traffic distribution across two application VMs while retaining data services on the primary, follow [the two-node rollout](two-node/README.md). The existing deployment remains single-node until explicitly opted in.

@@ -1,0 +1,20 @@
+services:
+  peer:
+    build:
+      context: ../../backend
+      target: slim
+    command: [uvicorn, app.sqlite_inference_peer:app, --host, 0.0.0.0, --port, "8000"]
+    environment:
+      SQLITE_OWNER_URL: http://${OWNER_PRIVATE_IP:?required}:8000
+      SQLITE_CLUSTER_TOKEN: ${SQLITE_CLUSTER_TOKEN:?required}
+      MODEL_STORAGE_DIR: /app/storage
+      MAX_UPLOAD_MB: "64"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    ports:
+      - "${PEER_PRIVATE_IP:?required}:8000:8000"
+    volumes:
+      - peer-cache:/app/storage
+    restart: unless-stopped
+volumes:
+  peer-cache:

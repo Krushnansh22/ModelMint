@@ -19,7 +19,6 @@ from app.database import models as db_models
 from app.database.database import get_db
 from app.database.query import family_id_or_model, model_id_or_slug
 from app.models.adapters.base import AdapterInferenceError, AdapterLoadError
-from app.models.registry import model_manager
 from app.security.auth import (
     AuthContext,
     ensure_model_binding,
@@ -29,8 +28,7 @@ from app.security.rate_limit import predict_rate_limit
 from app.security.utils import client_ip, get_request_id
 from app.services.api_generator import validate_payload_against_schema
 from app.services.drift import compute_input_summary, summarize_batch
-from app.services.inference import dispatch_predict, dispatch_predict_batch
-from app.services.storage import ensure_local_path
+from app.services.inference import execute_model
 
 router = APIRouter(prefix="/api/models", tags=["inference"])
 family_router = APIRouter(prefix="/api/families", tags=["inference"])
@@ -111,15 +109,11 @@ async def _predict_row(
         )
 
     try:
-        adapter, was_cold_start = model_manager.get_or_load(
-            row.id, row.framework, ensure_local_path(row)
-        )
+        execution, node = await execute_model(row, [payload], batch=False)
     except AdapterLoadError as e:
         _log(db, row, "FAILED", 0.0, str(e), ctx, request, summary)
         raise HTTPException(status_code=422, detail=f"model failed to (re)load: {e}")
 
-    try:
-        result, latency_ms = await dispatch_predict(adapter, payload)
     except AdapterInferenceError as e:
         _log(db, row, "FAILED", 0.0, str(e), ctx, request, summary)
         raise HTTPException(
@@ -127,6 +121,8 @@ async def _predict_row(
             detail={"message": "Invalid input for this model", "reason": str(e)},
         )
 
+    result = execution.results[0]
+    latency_ms = execution.latency_ms
     _log(db, row, "SUCCESS", latency_ms, None, ctx, request, summary)
 
     return {
@@ -137,7 +133,8 @@ async def _predict_row(
         "predictions": result.predictions,
         "output_shape": result.raw_output_shape,
         "latency_ms": round(latency_ms, 3),
-        "cold_start": was_cold_start,
+        "cold_start": execution.cold_start,
+        "inference_node": node,
     }
 
 
@@ -178,15 +175,11 @@ async def _predict_batch_row(
             )
 
     try:
-        adapter, was_cold_start = model_manager.get_or_load(
-            row.id, row.framework, ensure_local_path(row)
-        )
+        execution, node = await execute_model(row, instances, batch=True)
     except AdapterLoadError as e:
         _log(db, row, "FAILED", 0.0, str(e), ctx, request, summary)
         raise HTTPException(status_code=422, detail=f"model failed to (re)load: {e}")
 
-    try:
-        results, latency_ms = await dispatch_predict_batch(adapter, instances)
     except AdapterInferenceError as e:
         _log(db, row, "FAILED", 0.0, str(e), ctx, request, summary)
         raise HTTPException(
@@ -194,6 +187,8 @@ async def _predict_batch_row(
             detail={"message": "Invalid input for this model", "reason": str(e)},
         )
 
+    results = execution.results
+    latency_ms = execution.latency_ms
     _log(db, row, "SUCCESS", latency_ms, None, ctx, request, summary)
 
     return {
@@ -204,7 +199,8 @@ async def _predict_batch_row(
         "count": len(results),
         "predictions": [r.predictions for r in results],
         "latency_ms": round(latency_ms, 3),
-        "cold_start": was_cold_start,
+        "cold_start": execution.cold_start,
+        "inference_node": node,
     }
 
 

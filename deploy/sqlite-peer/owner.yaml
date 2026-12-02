@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: ../../backend
+      target: slim
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: sqlite:////app/storage/modelmint.db
+      MODEL_STORAGE_DIR: /app/storage
+      REQUIRE_AUTH_FOR_READS: "true"
+      API_KEY_PEPPER: ${API_KEY_PEPPER:?required}
+      SQLITE_CLUSTER_TOKEN: ${SQLITE_CLUSTER_TOKEN:?required}
+      SQLITE_INFERENCE_PEER: http://${PEER_PRIVATE_IP:?required}:8000
+      MAX_UPLOAD_MB: "64"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    ports:
+      - "${OWNER_PRIVATE_IP:?required}:8000:8000"
+    volumes:
+      - owner-data:/app/storage
+    restart: unless-stopped
+  frontend:
+    build: ../../frontend
+    depends_on: [backend]
+    ports:
+      - "${OWNER_DASHBOARD_IP:-127.0.0.1}:8080:80"
+    restart: unless-stopped
+volumes:
+  owner-data:

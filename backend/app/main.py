@@ -145,3 +145,12 @@ app.include_router(versions_api.router)
 app.include_router(monitoring_api.router)
 app.include_router(keys_api.router)
 app.include_router(meta_api.router)
+
+if settings.sqlite_inference_peer:
+    from app.api.sqlite_artifacts import router as sqlite_artifact_router
+    from app.services.sqlite_peer import cluster_token
+
+    cluster_token()
+    if not settings.database_url.startswith("sqlite:///") or settings.queue_validation:
+        raise RuntimeError("SQLite peer mode requires a local SQLite database and synchronous validation")
+    app.include_router(sqlite_artifact_router)

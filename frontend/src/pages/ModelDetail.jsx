@@ -418,7 +418,13 @@ export default function ModelDetail({ modelId, onBack, onViewMonitoring, onDelet
               <button className="btn" onClick={runPredict} disabled={running}>
                 {running ? "Running…" : "Send request"}
               </button>
-              {result && <span className="result-latency">{result.latency_ms} ms {result.cold_start ? "· cold start" : ""}</span>}
+              {result && (
+                <span className="result-latency">
+                  {result.latency_ms} ms
+                  {result.inference_node ? ` · ${result.inference_node === "peer" ? "Server B" : "Server A"}` : ""}
+                  {result.cold_start ? " · cold start" : ""}
+                </span>
+              )}
             </div>
 
             {resultError && (

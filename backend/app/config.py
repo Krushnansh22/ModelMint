@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     log_json: bool = False
 
     # --- database ----------------------------------------------------------
+    sqlite_inference_peer: str | None = None
+    sqlite_owner_url: str | None = None
+    sqlite_cluster_token: str | None = None
     database_url: str = "sqlite:///./storage/modelmint.db"
 
     # --- storage -----------------------------------------------------------

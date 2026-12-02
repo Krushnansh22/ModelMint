@@ -1,8 +1,6 @@
 name: modelmint
 x-app: &app
-  build:
-    context: ../../backend
-    target: slim
+  image: modelmint-backend:${MODELMINT_RELEASE:?required}
   environment:
     DATABASE_URL: postgresql+psycopg2://modelmint:${POSTGRES_PASSWORD:?use a random hex password}@postgres/modelmint
     MODEL_STORAGE_DIR: /app/storage
@@ -21,7 +19,7 @@ x-app: &app
   restart: unless-stopped
 services:
   postgres:
-    image: postgres:16-alpine
+    image: modelmint-postgres:${MODELMINT_RELEASE:?required}
     environment:
       POSTGRES_DB: modelmint
       POSTGRES_USER: modelmint
@@ -35,7 +33,6 @@ services:
     restart: unless-stopped
   backend:
     <<: *app
-    mem_limit: 3g
     depends_on:
       postgres: {condition: service_healthy}
     healthcheck:
@@ -46,11 +43,10 @@ services:
   worker:
     <<: *app
     command: [python, -m, app.validation_worker]
-    mem_limit: 3g
     depends_on:
       backend: {condition: service_healthy}
   frontend:
-    build: ../../frontend
+    image: modelmint-frontend:${MODELMINT_RELEASE:?required}
     ports: ["127.0.0.1:8080:80"]
     depends_on:
       backend: {condition: service_healthy}

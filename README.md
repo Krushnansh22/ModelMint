@@ -45,6 +45,8 @@ see "Verifying it works" below.
 - **Frontend**: React + Vite, no UI framework, plain CSS design tokens
 - **Storage**: local filesystem (`backend/storage/`) or S3/MinIO (`STORAGE_BACKEND=s3`)
 
+Deploy the cloud profile on Google Compute Engine using the [Google Cloud runbook](deploy/google-cloud/README.md).
+
 ## Quickstart
 
 ### Backend

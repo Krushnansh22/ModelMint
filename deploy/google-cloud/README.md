@@ -1,6 +1,6 @@
 # ModelMint on Google Compute Engine
 
-This Compose profile runs the dashboard, API, PostgreSQL and queued validation worker on one Linux VM. The database and model files live on persistent Docker volumes. GitHub Actions tests the code, builds the full backend image (sklearn, ONNX, XGBoost, LightGBM, CatBoost and CPU TorchScript), and transfers the release over IAP SSH. The VM loads the images and starts the stack without pulling from a registry. It checks readiness and attempts to restore the previous release if startup fails. Back up the database before deploying schema changes, since restoring containers does not reverse migrations.
+This Compose profile runs the dashboard, API, PostgreSQL and queued validation worker on one Linux VM. The database and model files live on persistent Docker volumes. GitHub Actions tests the code, builds the all-formats CPU backend image (sklearn, ONNX, tree models, TorchScript, TensorFlow/Keras/TFLite, Hugging Face and GGUF), and transfers the release over IAP SSH. The VM loads the images and starts the stack without pulling from a registry. It checks readiness and attempts to restore the previous release if startup fails. Back up the database before deploying schema changes, since restoring containers does not reverse migrations.
 
 ## Google Cloud prerequisites
 
@@ -64,3 +64,5 @@ Upload a trusted ONNX model, observe the queued validation status, then send a p
 ## Two-instance demo
 
 For traffic distribution across two application VMs while retaining data services on the primary, follow [the two-node rollout](two-node/README.md). The existing deployment remains single-node until explicitly opted in.
+
+The cloud workflow uses Docker target `all` and checks each runtime import before uploading. This image includes CPU PyTorch vision/audio wheels, Pillow, common tokenizer dependencies, FFmpeg and libsndfile. The native GGUF wheel is built in a separate stage; compiler tools are excluded from the runtime image. Builds/transfers are larger, and installed adapters do not guarantee that a model fits the VM memory or the 64 MB upload limit.

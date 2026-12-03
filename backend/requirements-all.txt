@@ -1,0 +1,8 @@
+# Used on top of the dl image, which already includes requirements-formats.txt
+# and requirements-dl.txt. CPU torchvision/torchaudio are installed separately
+# from the PyTorch CPU wheel index by Dockerfile's all target.
+-r requirements-gguf.txt
+
+# Common tokenizer dependencies for Hugging Face bundles.
+sentencepiece==0.2.0
+protobuf==4.25.5

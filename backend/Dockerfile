@@ -47,8 +47,13 @@ FROM base AS slim
 
 FROM base AS full
 USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 COPY requirements-formats.txt ./
-RUN pip install -r requirements-formats.txt
+# These cloud VMs have no GPU. Avoid downloading CUDA libraries with PyTorch.
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch==2.4.1 \
+    && pip install -r requirements-formats.txt
 USER modelmint
 
 

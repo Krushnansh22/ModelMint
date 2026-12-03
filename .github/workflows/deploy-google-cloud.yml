@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and package release
         run: |
-          docker build --target slim -t "modelmint-backend:$GITHUB_SHA" backend
+          docker build --target full -t "modelmint-backend:$GITHUB_SHA" backend
           docker build -t "modelmint-frontend:$GITHUB_SHA" frontend
           docker pull postgres:16-alpine
           docker tag postgres:16-alpine "modelmint-postgres:$GITHUB_SHA"

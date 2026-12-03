@@ -1,6 +1,6 @@
 # ModelMint on Google Compute Engine
 
-This Compose profile runs the dashboard, API, PostgreSQL and queued validation worker on one Linux VM. The database and model files live on persistent Docker volumes. GitHub Actions tests the code, builds the slim sklearn/ONNX images, and transfers the release over IAP SSH. The VM loads the images and starts the stack without pulling from a registry. It checks readiness and attempts to restore the previous release if startup fails. Back up the database before deploying schema changes, since restoring containers does not reverse migrations.
+This Compose profile runs the dashboard, API, PostgreSQL and queued validation worker on one Linux VM. The database and model files live on persistent Docker volumes. GitHub Actions tests the code, builds the full backend image (sklearn, ONNX, XGBoost, LightGBM, CatBoost and CPU TorchScript), and transfers the release over IAP SSH. The VM loads the images and starts the stack without pulling from a registry. It checks readiness and attempts to restore the previous release if startup fails. Back up the database before deploying schema changes, since restoring containers does not reverse migrations.
 
 ## Google Cloud prerequisites
 
